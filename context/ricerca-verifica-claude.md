@@ -58,6 +58,33 @@
 4. **BLS RSS**: bloccato da datacenter → API v2 (già prevista) è la via giusta
 5. **Nitter**: non del tutto morto (nitter.net vive), ma inaffidabile → solo backup
 
-## E. API dati di mercato (verifica del terzo agente)
+## E. API dati di mercato — VERIFICATO (pagine pricing ufficiali, 2026-08-03)
 
-_(sezione in attesa: copertura EU/UCITS e prezzi 2026 di Finnhub, Alpha Vantage, Twelve Data, EODHD, FMP, Polygon; affidabilità Yahoo da datacenter; limiti Telegram Bot API)_
+Fabbisogno: 29 strumenti ogni 5 min ≈ 2.800-4.000 chiamate/giorno in orario di mercato (senza batch).
+
+| Provider | Free tier | EU/UCITS (Xetra + Borsa Ita) | News per ticker | Earnings cal. | Piani utili |
+|---|---|---|---|---|---|
+| **Finnhub** | **60 call/min, quote USA real-time GRATIS** | solo bundle a pagamento (Xetra sì, Borsa Ita non elencata) | `/company-news` GRATIS (società nordamericane) | `/calendar/earnings` GRATIS | bundle da 49,99$/mese (non servono) |
+| **EODHD** | 20 call/g (inutile) | **All World €19,99/mese: XETRA e MI coperti, ETF inclusi, delayed 15-20 min, 100k call/g, 1.000/min** | inclusa in All World (5+5 call/ticker) | ⚠️ NON in All World (solo All-In-One €99,99) | All World €19,99 (€199/anno) |
+| Twelve Data | 8 crediti/min | Xetra da Grow 29$/mese (EOD); **Borsa Italiana solo da Pro 99$** | non chiaro | sì | inadatto qui |
+| Alpha Vantage | **25 req/giorno** | internazionale solo EOD, MI non confermata | NEWS_SENTIMENT | sì | sconsigliata |
+| FMP | 250/g | globale solo su Ultimate (~139$) | sì | sì | fuori target |
+| Polygon→Massive | 5/min EOD | **solo USA** | — | da Starter | fuori target |
+
+- **Yahoo query1 da VPS/datacenter**: 429 frequenti, ban temporanei di ore, blocchi aggressivi su IP non residenziali (issue yfinance 2026) → solo fallback best-effort con backoff, MAI fonte primaria del polling. (Nota: dai miei test odierni via proxy funziona, ma la letteratura conferma instabilità da datacenter.)
+- **Telegram Bot API**: gratuita e confermata; limiti ~30 msg/s globali, 1 msg/s per chat, 20 msg/min nei gruppi → ampiamente sufficiente per uso personale.
+
+### Raccomandazione verificata (~20 €/mese)
+
+| Esigenza | Fonte | Costo |
+|---|---|---|
+| Quote 25 azioni USA ogni 5 min | Finnhub `/quote` free (29 call/5min ≪ 60/min) | 0 € |
+| News per ticker USA | Finnhub `/company-news` free | 0 € |
+| Calendario earnings USA | Finnhub `/calendar/earnings` free | 0 € |
+| Quote 4 ETF UCITS (QDVE/AUM5/LSMC/QAIU su Xetra) | **EODHD All World** (delayed 15-20 min — accettabile) | **€19,99/mese** |
+| Fallback quote | Yahoo query1 con UA browser + backoff (+ relay esistente del repo) | 0 € |
+| Notifiche | Telegram Bot API | 0 € |
+
+Divergenza dal report Gemini (ricerca 6): Gemini raccomandava EODHD Extended a 29,99$ come spina dorsale unica;
+la verifica mostra che **Finnhub free copre già USA quote+news+earnings in real-time**, quindi basta EODHD All World
+base (€19,99) per i soli ETF EU → più economico e con dati USA migliori (real-time vs delayed).
