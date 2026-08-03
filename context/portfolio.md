@@ -8,8 +8,8 @@
 
 | Ticker | Nome | Quantità | Valore ~€ | Peso | Note |
 |---|---|---|---|---|---|
-| QDVE | iShares S&P 500 Information Technology UCITS | 330,13381094 | 14.161 | 15,32% | ETF UCITS — su Yahoo probabilmente QDVE.DE (Xetra), da verificare |
-| AUM5 | Amundi S&P 500 ETF Acc | 95,42669325 | 12.599 | 13,63% | ETF UCITS — suffisso Yahoo da verificare (es. .MI) |
+| QDVE | iShares S&P 500 Information Technology UCITS | 330,13381094 | 14.161 | 15,32% | Yahoo VERIFICATO: `QDVE.DE` (Xetra, EUR); fallback QDVE.MU |
+| AUM5 | Amundi S&P 500 Swap UCITS ETF EUR Acc (LU1681048804) | 95,42669325 | 12.599 | 13,63% | Yahoo VERIFICATO: `AUM5.DE` (Xetra, EUR); fallback AUM5.MU |
 | NVDA | NVIDIA | 68,08080074 | 12.316 | 13,32% | |
 | LSMC | Amundi MSCI Semiconductors ESG Screened | 92,0333728 | 9.751 | 10,55% | ETF UCITS — suffisso Yahoo da verificare |
 | PLTR | Palantir | 78,70688142 | 8.588 | 9,29% | |
@@ -23,7 +23,7 @@
 | SNDK | SanDisk Corp | 1,98117105 | 2.255 | 2,44% | |
 | UEC | Uranium Energy Corp | 170,4338775 | 1.475 | 1,6% | Uranio |
 | META | Meta Platforms | 2,64978598 | 1.358 | 1,47% | |
-| SPCX | SpaceX (veicolo Revolut) | 2,44315183 | 235 | 0,25% | NON quotata — posizione statica, nessuna quote live |
+| SPCX | SpaceX | 2,44315183 | 235 | 0,25% | AGGIORNAMENTO 2026-08-03: SpaceX è quotata al Nasdaq dal 12/06/2026 (IPO a 135$, ticker SPCX, verificato su Yahoo a 114,53$). La posizione Revolut nasce come veicolo pre-IPO: confermare in-app il rapporto quote↔azioni prima di usare la quote live per il P&L |
 
 Saldo disponibile: ~0,02 €.
 
