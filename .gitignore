@@ -83,3 +83,6 @@ tmp/
 docs/plans/
 docs/brainstorms/
 playground-pricing.html
+
+# Personal finance agent (self-host) — real config stays local
+config/agent.config.json

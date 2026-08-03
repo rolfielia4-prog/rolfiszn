@@ -24,6 +24,9 @@ RUN node docker/build-handlers.mjs
 
 # Build Vite frontend (outputs to dist/)
 # Skip blog build — blog-site has its own deps not installed here
+# VITE_VARIANT selects the site variant at build time (full, finance, tech, ...)
+ARG VITE_VARIANT=full
+ENV VITE_VARIANT=$VITE_VARIANT
 RUN npx tsc && npx vite build
 
 # ── Stage 2: Runtime ─────────────────────────────────────────────────────────

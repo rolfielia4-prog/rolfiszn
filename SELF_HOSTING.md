@@ -204,3 +204,70 @@ services:
 | 🚢 No vessel data | Set `AISSTREAM_API_KEY` in both `worldmonitor` and `ais-relay` services |
 | 🔥 No wildfire data | Set `NASA_FIRMS_API_KEY` |
 | 🌐 No outage data | Requires `CLOUDFLARE_API_TOKEN` (paid Radar access) |
+
+## 💼 Personal Finance Agent (single-user)
+
+A self-hosted, single-user setup that turns the **finance variant** into a
+personal market-monitoring agent: web dashboard + hourly Italian digest on
+Telegram + realtime price-move alerts. No Convex/Clerk account needed — a
+local shim (`scripts/selfhost/convex-shim.mjs`) serves the `/relay/*`
+endpoints from a JSON config file.
+
+### Services
+
+| Service | Role |
+|---|---|
+| `worldmonitor` | dashboard (built with `VITE_VARIANT=finance`) + news/market API |
+| `redis` / `redis-rest` | cache + story accumulator |
+| `convex-shim` | single-user replacement for Convex (digest rules, telegram channel, entitlement) |
+| `agent-cron` | scheduler loop: price alerts every 5 min, digest warm + hourly Telegram digest + quotes every 30 min |
+
+### Setup
+
+```bash
+# 1. Telegram bot: talk to @BotFather → /newbot → copy the token.
+#    Send any message to your new bot, then read your chat id:
+curl "https://api.telegram.org/bot<TOKEN>/getUpdates"   # → result[0].message.chat.id
+
+# 2. Agent config (watchlist, portfolio, thresholds, chat id):
+cp config/agent.config.example.json config/agent.config.json
+$EDITOR config/agent.config.json    # fill telegram.chatId
+
+# 3. Secrets:
+cp docker-compose.override.example.yml docker-compose.override.yml
+$EDITOR docker-compose.override.yml # ANTHROPIC_API_KEY, TELEGRAM_BOT_TOKEN,
+                                    # RELAY_SHARED_SECRET (openssl rand -hex 24), ...
+
+# 4. Build and start (VPS: ≥4 GB RAM for the Vite build, or build locally
+#    and `docker save | docker load`):
+docker compose up -d --build
+
+# 5. Dashboard at http://<vps-ip>:3000
+```
+
+### Smoke tests
+
+```bash
+# Cron loop alive?
+docker compose logs -f agent-cron
+
+# Force a digest now (after the first 30-min warm has populated the accumulator):
+docker compose exec agent-cron node scripts/seed-digest-notifications.mjs
+
+# Force a price alert (prints instead of sending):
+docker compose exec -e AGENT_DRY_RUN=1 agent-cron node scripts/seed-price-alerts.mjs
+
+# Shim healthy?
+docker compose exec agent-cron wget -qO- --header "Authorization: Bearer $RELAY_SHARED_SECRET" http://convex-shim:8787/relay/digest-rules
+```
+
+### Notes
+
+- Digest cadence is `hourly` within `digest.activeHours` (default 7–23,
+  Europe/Rome) — change `digest.mode` to `daily`/`twice_daily` if it's too chatty.
+- Price alerts: `alerts.intradayMovePct` (vs today's first observed price) and
+  `alerts.vsPrevClosePct` (vs previous close), deduped per symbol/day/severity.
+- `BRIEF_OUTPUT_LANGUAGE=it` makes the digest prose Italian; the dashboard
+  localises from the browser locale.
+- The dashboard has **no authentication** — firewall port 3000 to your IP or
+  put nginx basic-auth in front of it on a public VPS.

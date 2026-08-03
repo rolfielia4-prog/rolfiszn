@@ -7,9 +7,11 @@ export interface ProviderCredentials {
   model: string;
   headers: Record<string, string>;
   extraBody?: Record<string, unknown>;
+  /** Anthropic Messages API: system is a top-level field, reply is in content blocks. */
+  anthropicShape?: boolean;
 }
 
-export type LlmProviderName = 'ollama' | 'groq' | 'openrouter' | 'generic';
+export type LlmProviderName = 'anthropic' | 'ollama' | 'groq' | 'openrouter' | 'generic';
 
 export interface ProviderCredentialOverrides {
   model?: string;
@@ -28,6 +30,21 @@ export function getProviderCredentials(
   provider: string,
   overrides: ProviderCredentialOverrides = {},
 ): ProviderCredentials | null {
+  if (provider === 'anthropic') {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) return null;
+    return {
+      apiUrl: 'https://api.anthropic.com/v1/messages',
+      model: overrides.model || process.env.ANTHROPIC_MODEL || 'claude-opus-5',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'Content-Type': 'application/json',
+      },
+      anthropicShape: true,
+    };
+  }
+
   if (provider === 'ollama') {
     const baseUrl = process.env.OLLAMA_API_URL;
     if (!baseUrl) return null;
@@ -124,7 +141,7 @@ export function stripThinkingTags(text: string): string {
 }
 
 
-const PROVIDER_CHAIN = ['ollama', 'groq', 'openrouter', 'generic'] as const;
+const PROVIDER_CHAIN = ['anthropic', 'ollama', 'groq', 'openrouter', 'generic'] as const;
 const PROVIDER_SET = new Set<string>(PROVIDER_CHAIN);
 
 export interface LlmCallOptions {
@@ -214,8 +231,10 @@ export function callLlmReasoningStream(opts: LlmStreamOptions): ReadableStream<U
   const envProvider = process.env.LLM_REASONING_PROVIDER;
   const provider = (envProvider && PROVIDER_SET.has(envProvider) ? envProvider : 'openrouter') as LlmProviderName;
   const model = process.env.LLM_REASONING_MODEL;
-  const remaining = PROVIDER_CHAIN.filter((p) => p !== provider);
-  const providerOrder = [provider, ...remaining];
+  // The streaming loop below parses OpenAI-shaped SSE chunks; Anthropic's
+  // SSE format differs, so anthropic is non-streaming-only for now.
+  const remaining = PROVIDER_CHAIN.filter((p) => p !== provider && p !== 'anthropic');
+  const providerOrder = (provider === 'anthropic' ? remaining : [provider, ...remaining]);
   const modelOverrides = model ? { [provider]: model } as Partial<Record<LlmProviderName, string>> : undefined;
 
   const {
@@ -402,16 +421,31 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmCallResult | nul
     }
 
     try {
+      // Anthropic's Messages API wants the system prompt as a top-level
+      // field and rejects "system" role entries in the messages array.
+      const requestBody = creds.anthropicShape
+        ? (() => {
+            const systemMsg = messages.find((m) => m.role === 'system');
+            const chatMsgs = messages.filter((m) => m.role !== 'system');
+            return {
+              model: creds.model,
+              max_tokens: maxTokens,
+              temperature,
+              ...(systemMsg ? { system: systemMsg.content } : {}),
+              messages: chatMsgs.length > 0 ? chatMsgs : [{ role: 'user', content: '' }],
+            };
+          })()
+        : {
+            ...creds.extraBody,
+            model: creds.model,
+            messages,
+            temperature,
+            max_tokens: maxTokens,
+          };
       const resp = await fetch(creds.apiUrl, {
         method: 'POST',
         headers: { ...creds.headers, 'User-Agent': CHROME_UA },
-        body: JSON.stringify({
-          ...creds.extraBody,
-          model: creds.model,
-          messages,
-          temperature,
-          max_tokens: maxTokens,
-        }),
+        body: JSON.stringify(requestBody),
         signal: AbortSignal.timeout(timeoutMs),
       });
 
@@ -423,16 +457,29 @@ export async function callLlm(opts: LlmCallOptions): Promise<LlmCallResult | nul
 
       const data = (await resp.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
-        usage?: { total_tokens?: number };
+        usage?: { total_tokens?: number; input_tokens?: number; output_tokens?: number };
+        content?: Array<{ type?: string; text?: string }>;
+        stop_reason?: string;
       };
 
-      let content = data.choices?.[0]?.message?.content?.trim() || '';
+      let content: string;
+      if (creds.anthropicShape) {
+        if (data.stop_reason === 'refusal') {
+          console.warn(`[llm:${providerName}] refusal stop_reason, trying next`);
+          if (forcedProvider) return null;
+          continue;
+        }
+        content = data.content?.find((b) => b.type === 'text')?.text?.trim() || '';
+      } else {
+        content = data.choices?.[0]?.message?.content?.trim() || '';
+      }
       if (!content) {
         if (forcedProvider) return null;
         continue;
       }
 
-      const tokens = data.usage?.total_tokens ?? 0;
+      const tokens = data.usage?.total_tokens
+        ?? ((data.usage?.input_tokens ?? 0) + (data.usage?.output_tokens ?? 0));
 
       if (shouldStrip) {
         content = stripThinkingTags(content);

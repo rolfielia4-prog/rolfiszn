@@ -1,0 +1,42 @@
+# =============================================================================
+# Personal finance agent — self-host image (convex-shim + agent-cron)
+# =============================================================================
+# One image, two compose services:
+#   convex-shim:  node scripts/selfhost/convex-shim.mjs
+#   agent-cron:   sh scripts/selfhost/cron-loop.sh
+#
+# Unlike Dockerfile.digest-notifications (Railway, hand-maintained COPY
+# list that has repeatedly broken with ERR_MODULE_NOT_FOUND), this image
+# copies the whole directories the scripts import from. Image size is a
+# few MB larger; upstream merges stop breaking the build.
+#
+# Required env (see docker-compose.override.example.yml):
+#   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
+#   CONVEX_SITE_URL          (http://convex-shim:8787)
+#   RELAY_SHARED_SECRET
+#   TELEGRAM_BOT_TOKEN
+#   ANTHROPIC_API_KEY        (LLM; ANTHROPIC_MODEL optional)
+#   FINNHUB_API_KEY          (US quotes + per-ticker news, free tier)
+#   BRIEF_URL_SIGNING_SECRET (brief compose disabled without it)
+#   AGENT_CONFIG             (/config/agent.config.json, mounted volume)
+#   BRIEF_OUTPUT_LANGUAGE=it (Italian digests)
+# =============================================================================
+
+FROM node:22-alpine
+
+WORKDIR /app
+
+# Root marker so .js files under shared/, server/_shared/, api/ parse as ESM.
+RUN printf '{"type":"module","private":true}\n' > /app/package.json
+
+# scripts/ runtime deps (resend, convex client, anthropic sdk, ...)
+COPY scripts/package.json scripts/package-lock.json ./scripts/
+RUN npm ci --prefix scripts --omit=dev
+
+# Whole-directory copies: everything the seed scripts import.
+COPY scripts/ ./scripts/
+COPY shared/ ./shared/
+COPY server/_shared/ ./server/_shared/
+COPY api/_upstash-json.js api/_seed-envelope.js ./api/
+
+CMD ["sh", "scripts/selfhost/cron-loop.sh"]

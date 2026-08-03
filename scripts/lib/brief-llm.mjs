@@ -39,6 +39,7 @@ import { createHash } from 'node:crypto';
 import {
   WHY_MATTERS_SYSTEM,
   briefDateLine,
+  briefOutputLanguageLine,
   buildWhyMattersUserPrompt,
   hashBriefStory,
   parseWhyMatters,
@@ -162,7 +163,10 @@ export async function generateWhyMatters(story, deps) {
   // cold-start through the date-grounded prompt on first tick after
   // deploy. (v2→v3 was the 2026-04-24 RSS-description fix.) Entries
   // expire in ≤24h so the prior prefix ages out without a DEL sweep.
-  const key = `brief:llm:whymatters:v4:${await hashBriefStory(story)}`;
+  // Output language participates in the key: with BRIEF_OUTPUT_LANGUAGE set
+  // (self-host), a cached English sentence must not be served as Italian.
+  const langSlot = (process.env.BRIEF_OUTPUT_LANGUAGE || 'en').toLowerCase();
+  const key = `brief:llm:whymatters:v4:${langSlot === 'en' ? '' : `${langSlot}:`}${await hashBriefStory(story)}`;
   try {
     const hit = await deps.cacheGet(key);
     if (typeof hit === 'string' && hit.length > 0) return hit;
@@ -444,7 +448,7 @@ export function buildDigestPrompt(stories, sensitivity, ctx = {}) {
   // explicit date the model fabricates years (a May 2026 brief shipped
   // a "deploy ... in 2024" line). briefDateLine pins the current date.
   return {
-    system: `${DIGEST_PROSE_SYSTEM_BASE}\n${briefDateLine(ctx?.todayIso)}`,
+    system: `${DIGEST_PROSE_SYSTEM_BASE}\n${briefDateLine(ctx?.todayIso)}${briefOutputLanguageLine()}`,
     user: userParts.join('\n'),
   };
 }
@@ -866,6 +870,9 @@ function hashDigestInput(userId, stories, sensitivity, ctx = {}) {
     profileSha,
     greetingSlot,
     isPublic ? 'public' : 'private',
+    // Output language (BRIEF_OUTPUT_LANGUAGE, self-host): an Italian prose
+    // row and an English one must never share a cache key.
+    (process.env.BRIEF_OUTPUT_LANGUAGE || 'en').toLowerCase(),
     ...stories.slice(0, MAX_STORIES_PER_USER).map((s) => [
       // hash drives ranking (model emits rankedStoryHashes); without
       // it the cache ignores re-ranking and stale ordering is served.

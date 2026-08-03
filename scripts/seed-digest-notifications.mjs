@@ -403,6 +403,16 @@ function isDue(rule, lastSentAt) {
   const tz = rule.digestTimezone ?? 'UTC';
   const primaryHour = rule.digestHour ?? 8;
   const localHour = toLocalHour(nowMs, tz);
+  if (rule.digestMode === 'hourly') {
+    // Self-host mode (convex-shim): fire once per hour inside the
+    // configured active window [start, end) in the rule's timezone.
+    const [start, end] = Array.isArray(rule.hourlyActiveHours) && rule.hourlyActiveHours.length === 2
+      ? rule.hourlyActiveHours
+      : [0, 24];
+    if (localHour < start || localHour >= end) return false;
+    if (lastSentAt === null) return true;
+    return (nowMs - lastSentAt) >= 55 * 60 * 1000;
+  }
   const hourMatches = rule.digestMode === 'twice_daily'
     ? localHour === primaryHour || localHour === (primaryHour + 12) % 24
     : localHour === primaryHour;

@@ -1,0 +1,41 @@
+# =============================================================================
+# Personal finance agent — secrets template
+# =============================================================================
+# Copy to docker-compose.override.yml (gitignored) and fill in the values,
+# or export the same variables in a .env file next to docker-compose.yml.
+#
+# Checklist:
+#   ANTHROPIC_API_KEY        required — console.anthropic.com
+#   TELEGRAM_BOT_TOKEN       required — from @BotFather (/newbot)
+#   RELAY_SHARED_SECRET      required — any random string: openssl rand -hex 24
+#   BRIEF_URL_SIGNING_SECRET recommended — openssl rand -hex 24
+#                            (without it the digest loses its magazine link)
+#   FINNHUB_API_KEY          recommended — free key from finnhub.io
+#                            (US real-time quotes + per-ticker news)
+#   PUBLIC_BASE_URL          http://<vps-ip>:3000 (or your domain)
+#   OPENROUTER_API_KEY /     optional LLM fallbacks behind Claude
+#   GROQ_API_KEY
+#   RESEND_API_KEY           optional — only if you also want email digests
+#
+# Also required (not env): cp config/agent.config.example.json
+#                             config/agent.config.json  and fill telegram.chatId
+# =============================================================================
+
+services:
+  worldmonitor:
+    environment:
+      ANTHROPIC_API_KEY: "sk-ant-REPLACE"
+      FINNHUB_API_KEY: ""
+
+  agent-cron:
+    environment:
+      ANTHROPIC_API_KEY: "sk-ant-REPLACE"
+      TELEGRAM_BOT_TOKEN: "123456:REPLACE"
+      RELAY_SHARED_SECRET: "REPLACE_openssl_rand_hex_24"
+      BRIEF_URL_SIGNING_SECRET: "REPLACE_openssl_rand_hex_24"
+      FINNHUB_API_KEY: ""
+      PUBLIC_BASE_URL: "http://REPLACE_VPS_IP:3000"
+
+  convex-shim:
+    environment:
+      RELAY_SHARED_SECRET: "REPLACE_openssl_rand_hex_24"

@@ -1,0 +1,52 @@
+{
+  "user": {
+    "id": "selfhost",
+    "language": "it",
+    "timezone": "Europe/Rome",
+    "currency": "EUR"
+  },
+  "telegram": {
+    "chatId": "REPLACE_WITH_CHAT_ID"
+  },
+  "digest": {
+    "mode": "hourly",
+    "activeHours": [7, 23],
+    "hour": 8,
+    "variant": "finance",
+    "lang": "en",
+    "sensitivity": "all",
+    "aiDigestEnabled": true
+  },
+  "alerts": {
+    "intradayMovePct": 3.0,
+    "vsPrevClosePct": 5.0,
+    "quietHours": [0, 7],
+    "marketHoursOnly": true
+  },
+  "watchlist": [
+    "SONY", "NFLX", "GOOGL", "AMZN", "AAPL", "TSM", "AMD", "LITE", "SOFI", "LMT", "INTC"
+  ],
+  "portfolio": [
+    { "symbol": "NVDA", "qty": 68.08080074 },
+    { "symbol": "PLTR", "qty": 78.70688142 },
+    { "symbol": "TSLA", "qty": 27.58374005 },
+    { "symbol": "AVGO", "qty": 12.43493165 },
+    { "symbol": "MA", "qty": 7.78171358 },
+    { "symbol": "ORCL", "qty": 26.8767294 },
+    { "symbol": "UBER", "qty": 51.45704837 },
+    { "symbol": "USAR", "qty": 165.29826812 },
+    { "symbol": "SNDK", "qty": 1.98117105 },
+    { "symbol": "UEC", "qty": 170.4338775 },
+    { "symbol": "META", "qty": 2.64978598 },
+    { "symbol": "SPCX", "qty": 2.44315183, "label": "SpaceX (verify Revolut share ratio)" },
+    { "symbol": "QDVE", "qty": 330.13381094, "yahooSymbol": "QDVE.DE", "label": "iShares S&P 500 Info Tech UCITS" },
+    { "symbol": "AUM5", "qty": 95.42669325, "yahooSymbol": "AUM5.DE", "label": "Amundi S&P 500 Swap UCITS EUR Acc" },
+    { "symbol": "LSMC", "qty": 92.0333728, "yahooSymbol": "LSMC.DE", "label": "Amundi MSCI Semiconductors ESG UCITS" },
+    { "symbol": "QAIU", "qty": 218.88470823, "yahooSymbol": "QAIU.DE", "label": "Global X Artificial Intelligence UCITS" }
+  ],
+  "themes": [
+    "AI", "semiconduttori", "controlli export chip Cina", "terre rare",
+    "uranio e nucleare", "difesa", "veicoli elettrici", "pagamenti",
+    "Fed e tassi", "Trump e dazi", "spazio"
+  ]
+}

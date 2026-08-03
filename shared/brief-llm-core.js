@@ -56,6 +56,24 @@ export function briefDateLine(todayIso) {
 }
 
 /**
+ * Optional output-language instruction, driven by BRIEF_OUTPUT_LANGUAGE
+ * (self-host single-user deployments; e.g. "it" → Italian prose). Empty
+ * string when unset or "en" so multi-tenant behaviour is unchanged.
+ *
+ * @returns {string}
+ */
+export function briefOutputLanguageLine() {
+  const lang = ((typeof process !== 'undefined' ? process.env?.BRIEF_OUTPUT_LANGUAGE : '') || '').toLowerCase();
+  if (!lang || lang === 'en') return '';
+  const names = { it: 'Italian (italiano)', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese' };
+  const name = names[lang] ?? lang;
+  return (
+    `\nWrite ALL output exclusively in ${name}. ` +
+    'Keep verbatim quotes, tickers and proper nouns in their original language.'
+  );
+}
+
+/**
  * @param {{
  *   headline: string;
  *   source: string;
@@ -76,7 +94,7 @@ export function buildWhyMattersUserPrompt(story, todayIso) {
     '',
     'One editorial sentence on why this matters:',
   ].join('\n');
-  return { system: `${WHY_MATTERS_SYSTEM}\n${briefDateLine(todayIso)}`, user };
+  return { system: `${WHY_MATTERS_SYSTEM}\n${briefDateLine(todayIso)}${briefOutputLanguageLine()}`, user };
 }
 
 /**

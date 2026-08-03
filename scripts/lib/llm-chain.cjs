@@ -17,6 +17,15 @@ function stripReasoningPreamble(text) {
 
 const LLM_PROVIDERS = [
   {
+    name: 'anthropic',
+    envKey: 'ANTHROPIC_API_KEY',
+    apiUrl: 'https://api.anthropic.com/v1/messages',
+    model: () => process.env.ANTHROPIC_MODEL || 'claude-opus-5',
+    headers: (key) => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json', 'User-Agent': SERVICE_UA }),
+    anthropicShape: true,
+    timeout: 45_000,
+  },
+  {
     name: 'ollama',
     envKey: 'OLLAMA_API_URL',
     apiUrlFn: (baseUrl) => new URL('/v1/chat/completions', baseUrl).toString(),
@@ -73,19 +82,30 @@ async function callLLM(systemPrompt, userPrompt, opts = {}) {
     const timeout = timeoutMs ?? provider.timeout;
 
     try {
+      // The Anthropic Messages API is not OpenAI-shaped: system prompt is a
+      // top-level field and the reply lives in content blocks.
+      const body = provider.anthropicShape
+        ? {
+            model,
+            max_tokens: maxTokens,
+            temperature,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: userPrompt }],
+          }
+        : {
+            model,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt },
+            ],
+            max_tokens: maxTokens,
+            temperature,
+            ...provider.extraBody,
+          };
       const resp = await fetch(apiUrl, {
         method: 'POST',
         headers: provider.headers(envVal),
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-          max_tokens: maxTokens,
-          temperature,
-          ...provider.extraBody,
-        }),
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeout),
       });
 
@@ -95,7 +115,16 @@ async function callLLM(systemPrompt, userPrompt, opts = {}) {
       }
 
       const json = await resp.json();
-      const rawText = json.choices?.[0]?.message?.content?.trim();
+      let rawText;
+      if (provider.anthropicShape) {
+        if (json.stop_reason === 'refusal') {
+          console.warn(`[llm-chain] ${provider.name}: refusal stop_reason — falling through`);
+          continue;
+        }
+        rawText = json.content?.find((b) => b.type === 'text')?.text?.trim();
+      } else {
+        rawText = json.choices?.[0]?.message?.content?.trim();
+      }
       if (!rawText) {
         console.warn(`[llm-chain] ${provider.name}: empty response`);
         continue;

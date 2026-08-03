@@ -16,6 +16,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # Site variant baked into the SPA at build time.
+        # The personal finance agent uses "finance"; upstream default is "full".
+        VITE_VARIANT: "${VITE_VARIANT:-finance}"
     image: worldmonitor:latest
     container_name: worldmonitor
     ports:
@@ -32,6 +36,9 @@ services:
       LLM_API_KEY: "${LLM_API_KEY:-}"
       LLM_MODEL: "${LLM_MODEL:-}"
       GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      # Claude (primary LLM for the personal finance agent)
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      ANTHROPIC_MODEL: "${ANTHROPIC_MODEL:-}"
       # Data source API keys (optional — features degrade gracefully)
       AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
       FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
@@ -54,11 +61,12 @@ services:
     depends_on:
       redis-rest:
         condition: service_started
-      ais-relay:
-        condition: service_started
     restart: unless-stopped
 
+  # Ship-tracking relay — not needed for the finance variant.
+  # Start it explicitly with: docker compose --profile maritime up -d
   ais-relay:
+    profiles: ["maritime"]
     build:
       context: .
       dockerfile: Dockerfile.relay
@@ -67,6 +75,59 @@ services:
     environment:
       AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
       PORT: "3004"
+    restart: unless-stopped
+
+  # ── Personal finance agent ─────────────────────────────────────────────────
+  # convex-shim replaces Convex/Clerk for a single-user deployment: it serves
+  # the /relay/* endpoints the digest cron needs, straight from
+  # config/agent.config.json.
+  convex-shim:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    image: worldmonitor-agent:latest
+    container_name: worldmonitor-convex-shim
+    command: ["node", "scripts/selfhost/convex-shim.mjs"]
+    environment:
+      RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET:?set RELAY_SHARED_SECRET in docker-compose.override.yml}"
+      AGENT_CONFIG: /config/agent.config.json
+    volumes:
+      - ./config:/config:ro
+    restart: unless-stopped
+
+  # agent-cron runs the scheduler loop: price alerts (5 min), news digest
+  # warm + hourly Telegram digest + market quotes (30 min).
+  agent-cron:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    image: worldmonitor-agent:latest
+    container_name: worldmonitor-agent-cron
+    environment:
+      UPSTASH_REDIS_REST_URL: "http://redis-rest:80"
+      UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN:-wm-local-token}"
+      CONVEX_SITE_URL: "http://convex-shim:8787"
+      RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET:?set RELAY_SHARED_SECRET in docker-compose.override.yml}"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      ANTHROPIC_MODEL: "${ANTHROPIC_MODEL:-}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+      FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
+      ALPHA_VANTAGE_API_KEY: "${ALPHA_VANTAGE_API_KEY:-}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      BRIEF_URL_SIGNING_SECRET: "${BRIEF_URL_SIGNING_SECRET:-}"
+      WORLDMONITOR_PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-http://localhost:3000}"
+      BRIEF_OUTPUT_LANGUAGE: "${BRIEF_OUTPUT_LANGUAGE:-it}"
+      WM_INTERNAL_URL: "http://worldmonitor:8080"
+      DIGEST_VARIANT: "${VITE_VARIANT:-finance}"
+      AGENT_CONFIG: /config/agent.config.json
+    volumes:
+      - ./config:/config:ro
+    depends_on:
+      - redis-rest
+      - convex-shim
+      - worldmonitor
     restart: unless-stopped
 
   redis:

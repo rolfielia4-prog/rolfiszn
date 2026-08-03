@@ -16,6 +16,20 @@ export interface MarketWatchlistEntry {
 const STORAGE_KEY = 'wm-market-watchlist-v1';
 export const MARKET_WATCHLIST_EVENT = 'wm-market-watchlist-changed';
 
+/**
+ * First-load seed (self-host finance deployments): the holder's European
+ * UCITS listings, which live on Xetra and therefore can't be part of the
+ * shared US bootstrap universe in shared/stocks.json. Applied only when
+ * the storage key has never been written; clearing the watchlist in the
+ * UI writes `[]`, which is respected.
+ */
+const DEFAULT_SEED_ENTRIES: MarketWatchlistEntry[] = [
+  { symbol: 'QDVE.DE', name: 'iShares S&P 500 Info Tech', display: 'QDVE' },
+  { symbol: 'AUM5.DE', name: 'Amundi S&P 500 Acc', display: 'AUM5' },
+  { symbol: 'LSMC.DE', name: 'Amundi MSCI Semiconductors', display: 'LSMC' },
+  { symbol: 'QAIU.DE', name: 'Global X Artificial Intelligence', display: 'QAIU' },
+];
+
 function safeParseJson<T>(raw: string | null): T | null {
   if (!raw) return null;
   try { return JSON.parse(raw) as T; } catch { return null; }
@@ -51,7 +65,14 @@ function coerceEntry(v: unknown): MarketWatchlistEntry | null {
 
 export function getMarketWatchlistEntries(): MarketWatchlistEntry[] {
   try {
-    const parsed = safeParseJson<unknown>(localStorage.getItem(STORAGE_KEY));
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) {
+      // Never-written key → seed once. An explicitly emptied watchlist
+      // stores '[]' and does not re-seed.
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SEED_ENTRIES)); } catch { /* ignore */ }
+      return [...DEFAULT_SEED_ENTRIES];
+    }
+    const parsed = safeParseJson<unknown>(raw);
     if (Array.isArray(parsed)) {
       const entries: MarketWatchlistEntry[] = [];
       for (const item of parsed) {
