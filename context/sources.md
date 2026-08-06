@@ -1,7 +1,7 @@
-# SOURCES — Sintesi consolidata delle fonti per l'agente (v1, 2026-08-03)
+# SOURCES — Sintesi consolidata delle fonti per l'agente (v2, 2026-08-06)
 
-> Prodotto incrociando le ricerche Gemini 1-6 (`ricerca-0*.md`) con le verifiche live (`ricerca-verifica-claude.md`).
-> Stato: ricerche 7-9 (geopolitica→prezzi, calendario eventi societari, sentiment retail) ancora da integrare.
+> Prodotto incrociando le ricerche Gemini 1-7, 9 + bonus (`ricerca-0*.md`) con le verifiche live (`ricerca-verifica-claude.md`).
+> Stato: manca solo la ricerca 8 (calendario eventi societari del portfolio); prompt già fornito all'utente, non bloccante.
 > Questo file è l'input diretto per: feed della variante finance (`server/worldmonitor/news/v1/_feeds.ts`),
 > `themes`/keyword del config, scelta API, prompt del triage urgenze e del radar opportunità.
 
@@ -105,3 +105,34 @@
 | Claude API (digest orari + triage + radar) | variabile, stimati 10-30 € con Haiku/Sonnet mix; di più con Opus |
 | VPS Hostinger | già posseduto |
 | Finnhub, BLS, EDGAR, RSS, Telegram | 0 € |
+
+## 8. Catene di trasmissione geopolitica → prezzi (dalla ricerca 7 — per il prompt del triage urgenze)
+
+| Scenario | Effetti immediati (T0-T24h) | Ticker del portfolio toccati |
+|---|---|---|
+| Escalation Iran / Hormuz / Mar Rosso | petrolio ↑↑ (Soleimani: +4,4%), oro ↑, indici ↓ moderato; energia ↑, **difesa ↑**, aerolinee ↓↓ | LMT (watch) ↑; risk-off generale su tech |
+| Cina-Taiwan / blocco navale | semiconduttori ↓↓↓ (stress test SOXX −50%, VIX 15→60), fabless senza produzione, memoria (HBM) ↑ relativa | NVDA, AVGO, LSMC, SNDK, QDVE ↓↓; TSM/AMD/INTC (watch); INTC può beneficiare come alternativa USA |
+| Dazi / guerra commerciale | forex per primo (USD/CNY, USD/MXN), poi margini industriali; auto EU ↓↓ (Stellantis −14% su profit warning); terre rare cinesi ristrette → alternative USA ↑ | USAR ↑ (terre rare USA), TSLA (dazi/EV), MA (consumi), AAPL/tech supply chain ↓ |
+| Cyber / guerra ibrida / riarmo | difesa ↑↑ strutturale (Rheinmetall +1000% dal 2022), cybersecurity ↑ (CIBR/PANW/CRWD), target colpiti ↓ | LMT (watch) ↑; PLTR ↑ (defense-tech) |
+| Fed/macro (regime-dipendente) | "good news is bad news" in regime inflazione; hard-landing fear in regime recessione | tutto il portfolio (growth ad alta duration) |
+
+Regola per il triage: le storie che attivano uno scenario vanno valutate CON la catena, non isolatamente
+(es. "attacco a petroliera in Hormuz" → non è solo oil: difesa su, aerolinee giù, risk-off su tech).
+
+## 9. Regime di volatilità (VIX) — nota per digest/radar
+
+- VIX/VXV < 1 (contango): paura transitoria, i segnali rialzisti restano validi
+- VIX/VXV > 1,0-1,25 (backwardation): panico sistemico → il digest deve segnalare il regime; il radar sospende le tesi aggressive
+- Fase 3 eventuale: leggere ^VIX e ^VIX3M da Yahoo per calcolare il rapporto nel digest
+
+## 10. Tool sentiment/UOA (dalla ricerca 9 — candidati Fase 3, NON nell'MVP)
+
+| Tool | Uso | Costo |
+|---|---|---|
+| Unusual Whales | webhook UOA (sweep su ticker del portfolio) → alert | ~50$/mese |
+| Quiver Quantitative | trade Congresso + Reddit storicizzato → input radar | ~30-50$/mese |
+| Fintel | short interest/CTB → segnali squeeze e freno in stress | ~30-50$/mese |
+| ApeWisdom | menzioni Reddit (lagging) | freemium — solo contesto |
+| Gratuiti già usabili | EdgarTools/OpenInsider (Form 4 cluster buying), Finnhub insider | 0 |
+
+Il radar cita già la metodologia (cluster buying, squeeze setup) usando le fonti gratuite.
