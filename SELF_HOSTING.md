@@ -220,7 +220,7 @@ endpoints from a JSON config file.
 | `worldmonitor` | dashboard (built with `VITE_VARIANT=finance`) + news/market API |
 | `redis` / `redis-rest` | cache + story accumulator |
 | `convex-shim` | single-user replacement for Convex (digest rules, telegram channel, entitlement) |
-| `agent-cron` | scheduler loop: price alerts every 5 min, digest warm + hourly Telegram digest + quotes every 30 min |
+| `agent-cron` | scheduler loop: price alerts (5 min), urgent-news LLM triage (10 min), digest warm + hourly Telegram digest + quotes (30 min), portfolio P&L (daily 08:00 Rome), opportunity radar (daily 22:30 Rome) |
 
 ### Setup
 
@@ -256,6 +256,11 @@ docker compose exec agent-cron node scripts/seed-digest-notifications.mjs
 
 # Force a price alert (prints instead of sending):
 docker compose exec -e AGENT_DRY_RUN=1 agent-cron node scripts/seed-price-alerts.mjs
+
+# Force the morning P&L, urgent triage or evening radar:
+docker compose exec -e AGENT_DRY_RUN=1 agent-cron node scripts/seed-portfolio.mjs
+docker compose exec -e AGENT_DRY_RUN=1 agent-cron node scripts/seed-urgent-news.mjs
+docker compose exec -e AGENT_DRY_RUN=1 agent-cron node scripts/seed-radar-opportunities.mjs
 
 # Shim healthy?
 docker compose exec agent-cron wget -qO- --header "Authorization: Bearer $RELAY_SHARED_SECRET" http://convex-shim:8787/relay/digest-rules

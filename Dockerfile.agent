@@ -24,6 +24,10 @@
 
 FROM node:22-alpine
 
+# tzdata: the cron loop schedules daily jobs on Europe/Rome wall-clock
+# (TZ=... date), which needs the tz database in Alpine.
+RUN apk add --no-cache tzdata
+
 WORKDIR /app
 
 # Root marker so .js files under shared/, server/_shared/, api/ parse as ESM.

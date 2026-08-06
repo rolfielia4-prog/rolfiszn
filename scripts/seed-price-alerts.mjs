@@ -25,7 +25,7 @@
 import fs from 'node:fs';
 import { loadEnvFile, CHROME_UA, sleep, parseYahooChart } from './_seed-utils.mjs';
 import { fetchYahooJson } from './_yahoo-fetch.mjs';
-import { escapeTelegramHtml } from './_digest-markdown.mjs';
+import { sendTelegram, escapeTelegramHtml } from './selfhost/telegram.mjs';
 import llmChain from './lib/llm-chain.cjs';
 
 const { callLLM } = llmChain;
@@ -36,7 +36,6 @@ const CONFIG_PATH = process.env.AGENT_CONFIG ?? '/config/agent.config.json';
 const DRY_RUN = process.env.AGENT_DRY_RUN === '1';
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? '';
 const FINNHUB_KEY = process.env.FINNHUB_API_KEY ?? '';
 
 function loadConfig() {
@@ -188,34 +187,6 @@ async function buildWhy(entry, quote, headlines, cfg) {
   }
 }
 
-async function sendTelegram(cfg, html) {
-  if (DRY_RUN) {
-    console.log('[DRY RUN] Telegram message:\n' + html);
-    return true;
-  }
-  const chatId = cfg.telegram?.chatId;
-  if (!TELEGRAM_TOKEN || !chatId) {
-    console.error('[price-alerts] TELEGRAM_BOT_TOKEN or telegram.chatId missing — cannot send');
-    return false;
-  }
-  try {
-    const resp = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text: html, parse_mode: 'HTML', disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!resp.ok) {
-      console.error(`[price-alerts] Telegram ${resp.status}: ${await resp.text()}`);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error(`[price-alerts] Telegram send failed: ${err.message}`);
-    return false;
-  }
-}
-
 async function main() {
   const cfg = loadConfig();
   const tz = cfg.user?.timezone ?? 'Europe/Rome';
@@ -275,7 +246,7 @@ async function main() {
     if (why) msg += `\n\n${escapeTelegramHtml(why)}`;
     if (headlines.length > 0) msg += `\n\n📰 ${escapeTelegramHtml(headlines[0])}`;
 
-    if (await sendTelegram(cfg, msg)) alerts += 1;
+    if (await sendTelegram(cfg, msg, { label: 'price-alerts' })) alerts += 1;
     await sleep(300);
   }
 

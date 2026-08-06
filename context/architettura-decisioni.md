@@ -54,14 +54,29 @@ portfolio (con `yahooSymbol` per gli UCITS e `static` per SPCX), temi.
 
 ## Fasi
 
-- **Fase 0 (in corso)**: ricerca fonti (9 ricerche Gemini Deep Research dell'utente + verifica
-  parallela di Claude) → `context/sources.md` consolidato
-- **Fase 1 MVP**: convex-shim, digest orario (patch `isDue()`), provider Claude nelle chain LLM
-  (`scripts/lib/llm-chain.cjs` + `server/_shared/llm.ts`), seed-price-alerts.mjs, output italiano
-  (`BRIEF_OUTPUT_LANGUAGE` + cache key con lingua), ticker mancanti in `shared/stocks.json`,
-  `ARG VITE_VARIANT` nel Dockerfile, Dockerfile.agent + cron-loop.sh, servizi compose, docs
-- **Fase 2**: seed-portfolio.mjs (P&L), seed-urgent-news.mjs, feed Trump nella variante finance,
-  seed-radar-opportunities.mjs, estensione `ALLOWED_INSTRUMENTS` in seed-forecasts.mjs, basic-auth
+- **Fase 0 ✅** (2026-08-03): ricerche Gemini 1-7, 9 + bonus in `context/` + verifiche live → `sources.md` v2.
+  Manca solo la ricerca 8 (calendario eventi societari), non bloccante.
+- **Fase 1 ✅** (commit 6576f0b): convex-shim, digest orario (patch `isDue()`), provider anthropic nelle
+  chain LLM, seed-price-alerts.mjs, output italiano (`BRIEF_OUTPUT_LANGUAGE` + cache key con lingua),
+  ticker in `shared/stocks.json` + seed watchlist UCITS, `ARG VITE_VARIANT`, Dockerfile.agent +
+  cron-loop.sh, servizi compose, SELF_HOSTING.md.
+- **Fase 2 ✅** (2026-08-06): `scripts/selfhost/telegram.mjs` condiviso; `seed-portfolio.mjs` (P&L
+  giornaliero 08:00 con conversione EURUSD, baseline, messaggio italiano — testato con quote reali,
+  totale ~97k€); `seed-urgent-news.mjs` (triage LLM ogni 10 min con catene di trasmissione geopolitica
+  nel prompt, pre-filtro keyword, dedup, cursore); feed Trump nella variante finance (server+client+
+  allowlist proxy, con mirror `scripts/shared/`); `seed-radar-opportunities.mjs` (radar serale 22:30 con
+  metodologia ricerca 5/9, esclusione titoli detenuti, disclaimer); `ALLOWED_INSTRUMENTS` esteso in
+  seed-forecasts.mjs (tutti i ticker utente + SMH/SOXX); tick giornalieri DST-safe nel cron-loop
+  (tzdata in Dockerfile.agent).
+- **Prossimo: deploy sul VPS Hostinger** (runbook in SELF_HOSTING.md §Personal Finance Agent).
+- **Fase 3 (candidati)**: webhook Unusual Whales (UOA), Quiver (Congresso), Fintel (short interest),
+  monitoraggio X via twitterapi.io, VIX/VXV regime nel digest, basic-auth nginx sulla dashboard.
+
+## Nota operativa per chi riprende il lavoro
+
+- `shared/*.js` e `shared/*.json` hanno MIRROR byte-per-byte in `scripts/shared/` imposti da un test
+  di parità: ogni modifica va copiata (es. brief-llm-core.js, rss-allowed-domains.json).
+- Test locali: config fixture in scratchpad + `AGENT_DRY_RUN=1`; mock Upstash minimale per digest/urgent.
 
 ## Rischi noti
 

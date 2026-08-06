@@ -244,6 +244,10 @@ export const VARIANT_FEEDS: Record<string, Record<string, ServerFeed[]>> = {
       { name: 'CNBC', url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html' },
       { name: 'Yahoo Finance', url: 'https://finance.yahoo.com/rss/topstories' },
       { name: 'Seeking Alpha', url: 'https://seekingalpha.com/market_currents.xml' },
+      // Trump's posts are a first-order market mover (tariffs, Fed pressure,
+      // chips policy). Mirror feed verified real-time on 2026-08-03; the
+      // fetcher tolerates it being down (see context/ricerca-verifica-claude.md).
+      { name: 'Trump - Truth Social', url: 'https://trumpstruth.org/feed' },
     ],
     forex: [
       { name: 'Forex News', url: gn('(forex OR currency OR "exchange rate" OR FX OR "US dollar") when:2d') },

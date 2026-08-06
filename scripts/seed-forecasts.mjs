@@ -15730,7 +15730,11 @@ const MARKET_IMPLICATIONS_TTL = 180 * 60;
 const ALLOWED_INSTRUMENTS = {
   equities: ['SPY', 'QQQ', 'DIA', 'IWM', 'EEM', 'VWO', 'EFA', 'GLD', 'SLV', 'USO', 'UNG', 'TLT', 'HYG', 'LQD',
     'XLE', 'XLF', 'XLI', 'XLK', 'XLU', 'XLV', 'XLP', 'XLY', 'XLB', 'XLRE', 'HACK', 'CIBR', 'ARKK',
-    'NVDA', 'MSFT', 'AAPL', 'GOOGL', 'META', 'AMZN', 'TSLA', 'JPM', 'BAC', 'XOM', 'CVX', 'RTX', 'LMT', 'NOC'],
+    'NVDA', 'MSFT', 'AAPL', 'GOOGL', 'META', 'AMZN', 'TSLA', 'JPM', 'BAC', 'XOM', 'CVX', 'RTX', 'LMT', 'NOC',
+    // Personal finance agent: cover the self-host user's portfolio and
+    // watchlist so implication cards can reference their tickers.
+    'PLTR', 'AVGO', 'ORCL', 'MA', 'UBER', 'USAR', 'SNDK', 'UEC', 'SPCX',
+    'SONY', 'NFLX', 'TSM', 'AMD', 'LITE', 'SOFI', 'INTC', 'SMH', 'SOXX'],
   commodities: ['CL', 'BZ', 'NG', 'GC', 'SI', 'HG', 'ALI', 'ZW', 'ZC', 'ZS', 'KC', 'CT', 'SB', 'CC'],
   forex: ['DXY', 'EURUSD', 'USDJPY', 'GBPUSD', 'USDCNY', 'USDCHF', 'AUDUSD', 'USDTRY', 'USDRUB'],
   crypto: ['BTC', 'ETH', 'SOL', 'BNB'],
